@@ -61,19 +61,23 @@ cd dynamodb-cost-comparator
 
 ### 3. Configure Parameters
 
+**⚠️ SECURITY: Never commit actual parameter files with secrets!**
+
 Edit parameter files for each environment:
 
 ```bash
-# Development
+# Copy example files (these are safe templates)
 cp infra/parameters/dev.json.example infra/parameters/dev.json
-# Edit with your values
-
-# Test
 cp infra/parameters/test.json.example infra/parameters/test.json
-
-# Production
 cp infra/parameters/prod.json.example infra/parameters/prod.json
+
+# Edit with your actual values (these files are git-ignored)
+nano infra/parameters/dev.json
 ```
+
+**Note:** The actual `*.json` files are excluded from Git via `.gitignore` to protect your secrets. Only commit the `.example` files.
+
+See [SECURITY.md](SECURITY.md) for detailed security guidelines.
 
 ### 4. One-Click Deploy
 

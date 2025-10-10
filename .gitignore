@@ -1,0 +1,69 @@
+# Dependencies
+node_modules/
+.venv/
+.venv_build/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Build outputs
+dist/
+build/
+*.zip
+frontend/dist/
+backend/lambda.zip
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# OS
+.DS_Store
+Thumbs.db
+*.log
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# Testing
+coverage/
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# CloudFormation
+packaged-template.yml
+.aws-sam/
+
+# Parameter files with sensitive data
+infra/parameters/dev.json
+infra/parameters/test.json
+infra/parameters/prod.json
+
+# Temporary files
+*.tmp
+.cache/
+tmp/
+
+# Python
+*.egg-info/
+.eggs/
+*.egg
+
+# Misc
+.env.test
+.env.production
