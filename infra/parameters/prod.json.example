@@ -1,0 +1,30 @@
+[
+    {
+      "ParameterKey": "Environment",
+      "ParameterValue": "prod"
+    },
+    {
+      "ParameterKey": "RecaptchaSiteKey",
+      "ParameterValue": "YOUR_RECAPTCHA_SITE_KEY"
+    },
+    {
+      "ParameterKey": "RecaptchaSecret",
+      "ParameterValue": "YOUR_RECAPTCHA_SITE_SECRET"
+    },
+    {
+      "ParameterKey": "SiteDomain",
+      "ParameterValue": "YOUR_PROD_DOMAIN_NAME"
+    },
+    {
+      "ParameterKey": "CertificateArn",
+      "ParameterValue": ""
+    },
+    {
+      "ParameterKey": "GlobalRateLimit",
+      "ParameterValue": "100"
+    },
+    {
+      "ParameterKey": "PerIPRateLimit",
+      "ParameterValue": "20"
+    }
+  ]

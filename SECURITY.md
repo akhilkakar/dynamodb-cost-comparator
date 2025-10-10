@@ -229,7 +229,7 @@ aws logs filter-log-events \
 
 If you discover a security vulnerability:
 1. **Do not** open a public GitHub issue
-2. Email: security@yourdomain.com
+2. Email: akhil.kakar+security@gmail.com
 3. Include details and steps to reproduce
 
 ---
