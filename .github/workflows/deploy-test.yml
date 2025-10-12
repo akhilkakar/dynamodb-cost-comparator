@@ -1,0 +1,131 @@
+name: Deploy to Test
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    name: Deploy to Test Environment
+    runs-on: ubuntu-latest
+    environment: test
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+      
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+        env:
+          VITE_RECAPTCHA_SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY_TEST }}
+          VITE_ENVIRONMENT: test
+      
+      - name: Package Lambda
+        working-directory: backend
+        run: |
+          python -m venv .venv_build
+          source .venv_build/bin/activate
+          pip install -r requirements.txt -t .venv_build/lib/python3.12/site-packages/
+          cd .venv_build/lib/python3.12/site-packages/
+          zip -r ../../../../lambda.zip . -q
+          cd ../../../../src
+          zip -r ../lambda.zip . -q
+          cd ..
+          deactivate
+      
+      - name: Get AWS Account ID
+        id: account
+        run: echo "ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)" >> $GITHUB_OUTPUT
+      
+      - name: Deploy to AWS
+        run: |
+          DEPLOYMENT_BUCKET="dynamodb-cost-calc-deploy-test-${{ steps.account.outputs.ACCOUNT_ID }}"
+          
+          # Create bucket if it doesn't exist
+          aws s3 mb s3://${DEPLOYMENT_BUCKET} --region ${{ secrets.AWS_REGION }} 2>/dev/null || true
+          
+          # Upload Lambda package
+          aws s3 cp backend/lambda.zip s3://${DEPLOYMENT_BUCKET}/lambda/test/lambda.zip
+          
+          # Upload CloudFormation templates
+          aws s3 sync infra/templates/ s3://${DEPLOYMENT_BUCKET}/templates/
+          
+          # Deploy CloudFormation stack
+          aws cloudformation deploy \
+            --template-file infra/templates/main.yml \
+            --stack-name dynamodb-cost-comparator-test \
+            --parameter-overrides \
+              Environment=test \
+              RecaptchaSiteKey=${{ secrets.RECAPTCHA_SITE_KEY_TEST }} \
+              RecaptchaSecret=${{ secrets.RECAPTCHA_SECRET_TEST }} \
+              GlobalRateLimit=100 \
+              PerIPRateLimit=20 \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --region ${{ secrets.AWS_REGION }}
+          
+          # Get stack outputs
+          S3_BUCKET=$(aws cloudformation describe-stacks \
+            --stack-name dynamodb-cost-comparator-test \
+            --query 'Stacks[0].Outputs[?OutputKey==`S3BucketName`].OutputValue' \
+            --output text \
+            --region ${{ secrets.AWS_REGION }})
+          
+          CLOUDFRONT_DIST_ID=$(aws cloudformation describe-stacks \
+            --stack-name dynamodb-cost-comparator-test \
+            --query 'Stacks[0].Outputs[?OutputKey==`CloudFrontDistributionId`].OutputValue' \
+            --output text \
+            --region ${{ secrets.AWS_REGION }})
+          
+          # Upload frontend
+          aws s3 sync frontend/dist/ s3://${S3_BUCKET}/ \
+            --delete \
+            --cache-control "public, max-age=31536000" \
+            --exclude "index.html"
+          
+          aws s3 cp frontend/dist/index.html s3://${S3_BUCKET}/index.html \
+            --cache-control "no-cache, no-store, must-revalidate"
+          
+          # Invalidate CloudFront
+          aws cloudfront create-invalidation \
+            --distribution-id ${CLOUDFRONT_DIST_ID} \
+            --paths "/*"
+      
+      - name: Output URLs
+        run: |
+          CLOUDFRONT_URL=$(aws cloudformation describe-stacks \
+            --stack-name dynamodb-cost-comparator-test \
+            --query 'Stacks[0].Outputs[?OutputKey==`CloudFrontURL`].OutputValue' \
+            --output text \
+            --region ${{ secrets.AWS_REGION }})
+          
+          API_URL=$(aws cloudformation describe-stacks \
+            --stack-name dynamodb-cost-comparator-test \
+            --query 'Stacks[0].Outputs[?OutputKey==`APIURL`].OutputValue' \
+            --output text \
+            --region ${{ secrets.AWS_REGION }})
+          
+          echo "Frontend URL: https://${CLOUDFRONT_URL}"
+          echo "API URL: ${API_URL}"
+          echo "::notice title=Deployment Complete::Test environment deployed to https://${CLOUDFRONT_URL}"
