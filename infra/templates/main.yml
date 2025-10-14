@@ -72,26 +72,34 @@ Resources:
       VersioningConfiguration:
         Status: Enabled
 
-  # CloudFront Origin Access Identity
-  CloudFrontOAI:
-    Type: AWS::CloudFront::CloudFrontOriginAccessIdentity
+  # CloudFront Origin Access Control
+  CloudFrontOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
     Properties:
-      CloudFrontOriginAccessIdentityConfig:
-        Comment: !Sub 'OAI for DynamoDB Cost Comparator ${Environment}'
+      OriginAccessControlConfig:
+        Name: !Sub 'ddb-cost-calc-${Environment}-oac'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
 
-  # S3 Bucket Policy
+  # Update S3 Bucket Policy
   WebsiteBucketPolicy:
     Type: AWS::S3::BucketPolicy
+    DependsOn: CloudFrontDistribution
     Properties:
       Bucket: !Ref WebsiteBucket
       PolicyDocument:
+        Version: '2012-10-17'
         Statement:
-          - Sid: AllowCloudFrontOAI
+          - Sid: AllowCloudFrontServicePrincipal
             Effect: Allow
             Principal:
-              CanonicalUser: !GetAtt CloudFrontOAI.S3CanonicalUserId
+              Service: cloudfront.amazonaws.com
             Action: 's3:GetObject'
             Resource: !Sub '${WebsiteBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                'AWS:SourceArn': !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${CloudFrontDistribution}'
 
   # IAM Role for Lambda
   LambdaExecutionRole:
@@ -254,9 +262,10 @@ Resources:
         WebACLId: !If [HasWebACL, !Ref WebACLArn, !Ref 'AWS::NoValue']
         Origins:
           - Id: S3Origin
-            DomainName: !GetAtt WebsiteBucket.DomainName
+            DomainName: !GetAtt WebsiteBucket.RegionalDomainName
+            OriginAccessControlId: !Ref CloudFrontOriginAccessControl
             S3OriginConfig:
-              OriginAccessIdentity: !Sub 'origin-access-identity/cloudfront/${CloudFrontOAI}'
+              OriginAccessIdentity: ''
           - Id: APIOrigin
             DomainName: !Sub '${HttpApi}.execute-api.${AWS::Region}.amazonaws.com'
             CustomOriginConfig:
