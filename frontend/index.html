@@ -6,9 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Compare AWS DynamoDB Provisioned vs On-Demand monthly costs across regions" />
     <title>DynamoDB Cost Comparator</title>
-    
-    <!-- reCAPTCHA -->
-    <script src="https://www.google.com/recaptcha/api.js?render=YOUR_SITE_KEY"></script>
+
+    <!-- reCAPTCHA - Site key will be set via environment variable -->
+    <script id="recaptcha-script"></script>
+    <script>
+      // Dynamically load reCAPTCHA with the site key from environment
+      if (import.meta.env.VITE_RECAPTCHA_SITE_KEY) {
+        const script = document.getElementById('recaptcha-script');
+        script.src = `https://www.google.com/recaptcha/api.js?render=${import.meta.env.VITE_RECAPTCHA_SITE_KEY}`;
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

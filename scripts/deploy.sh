@@ -24,12 +24,16 @@ prompt_input() {
     local prompt="$1"
     local var_name="$2"
     local default="$3"
-    
+
     if [ -n "$default" ]; then
         read -p "$prompt [$default]: " input
-        eval "$var_name=\"${input:-$default}\""
+        # Trim whitespace
+        input="$(echo "${input:-$default}" | xargs)"
+        eval "$var_name=\"$input\""
     else
         read -p "$prompt: " input
+        # Trim whitespace
+        input="$(echo "$input" | xargs)"
         eval "$var_name=\"$input\""
     fi
 }
@@ -122,11 +126,11 @@ print_info "Step 1/7: Checking deployment bucket..."
 if ! aws s3 ls "s3://${DEPLOYMENT_BUCKET}" 2>/dev/null; then
     print_info "Creating deployment bucket: ${DEPLOYMENT_BUCKET}"
     aws s3 mb "s3://${DEPLOYMENT_BUCKET}" --region "$AWS_REGION"
-    
+
     aws s3api put-bucket-versioning \
         --bucket "${DEPLOYMENT_BUCKET}" \
         --versioning-configuration Status=Enabled
-    
+
     aws s3api put-bucket-encryption \
         --bucket "${DEPLOYMENT_BUCKET}" \
         --server-side-encryption-configuration '{
@@ -166,26 +170,61 @@ aws s3 sync infra/templates/ "s3://${DEPLOYMENT_BUCKET}/templates/" --delete
 
 print_info "Step 6/7: Deploying CloudFormation stack..."
 
-PARAMETERS="ParameterKey=Environment,ParameterValue=${ENVIRONMENT}"
-PARAMETERS="${PARAMETERS} ParameterKey=RecaptchaSiteKey,ParameterValue=${RECAPTCHA_SITE_KEY}"
-PARAMETERS="${PARAMETERS} ParameterKey=RecaptchaSecret,ParameterValue=${RECAPTCHA_SECRET}"
-PARAMETERS="${PARAMETERS} ParameterKey=GlobalRateLimit,ParameterValue=${GLOBAL_RATE_LIMIT}"
-PARAMETERS="${PARAMETERS} ParameterKey=PerIPRateLimit,ParameterValue=${PER_IP_RATE_LIMIT}"
+
+
+print_info "Debug - Parameter values:"
+echo "  Environment: '$ENVIRONMENT'"
+echo "  RecaptchaSiteKey: '$RECAPTCHA_SITE_KEY'"
+echo "  RecaptchaSecret: '$RECAPTCHA_SECRET'"
+echo "  GlobalRateLimit: '$GLOBAL_RATE_LIMIT'"
+echo "  PerIPRateLimit: '$PER_IP_RATE_LIMIT'"
+print_info "Calling cloudformation deploy..."
+
+# Step 6a: Deploy WAF in us-east-1
+echo "Deploying WAF stack in us-east-1..."
+aws cloudformation deploy \
+  --template-file infra/templates/waf.yml \
+  --stack-name ddb-cost-calc-waf-${ENVIRONMENT} \
+  --region us-east-1 \
+  --parameter-overrides \
+    Environment=${ENVIRONMENT} \
+    GlobalRateLimit=$GLOBAL_RATE_LIMIT
+
+# Get WAF ARN
+WAF_ARN=$(aws cloudformation describe-stacks \
+  --stack-name ddb-cost-calc-waf-${ENVIRONMENT} \
+  --region us-east-1 \
+  --query 'Stacks[0].Outputs[?OutputKey==`WebACLArn`].OutputValue' \
+  --output text)
+
+echo "WAF ARN: ${WAF_ARN}"
+
+# Build the CloudFormation deploy command dynamically
+CLOUDFORMATION_CMD=("aws" "cloudformation" "deploy")
+CLOUDFORMATION_CMD+=("--template-file" "infra/templates/main.yml")
+CLOUDFORMATION_CMD+=("--stack-name" "$STACK_NAME")
+CLOUDFORMATION_CMD+=("--parameter-overrides")
+CLOUDFORMATION_CMD+=("Environment=$ENVIRONMENT")
+CLOUDFORMATION_CMD+=("RecaptchaSiteKey=$RECAPTCHA_SITE_KEY")
+CLOUDFORMATION_CMD+=("RecaptchaSecret=$RECAPTCHA_SECRET")
+CLOUDFORMATION_CMD+=("GlobalRateLimit=$GLOBAL_RATE_LIMIT")
+CLOUDFORMATION_CMD+=("PerIPRateLimit=$PER_IP_RATE_LIMIT")
+CLOUDFORMATION_CMD+=("DeploymentBucket=$DEPLOYMENT_BUCKET")
+CLOUDFORMATION_CMD+=("WebACLArn=$WAF_ARN")
 
 if [ -n "$SITE_DOMAIN" ]; then
-    PARAMETERS="${PARAMETERS} ParameterKey=SiteDomain,ParameterValue=${SITE_DOMAIN}"
+    CLOUDFORMATION_CMD+=("SiteDomain=$SITE_DOMAIN")
 fi
 
 if [ -n "$CERT_ARN" ]; then
-    PARAMETERS="${PARAMETERS} ParameterKey=CertificateArn,ParameterValue=${CERT_ARN}"
+    CLOUDFORMATION_CMD+=("CertificateArn=$CERT_ARN")
 fi
 
-aws cloudformation deploy \
-    --template-file infra/templates/main.yml \
-    --stack-name "$STACK_NAME" \
-    --parameter-overrides $PARAMETERS \
-    --capabilities CAPABILITY_NAMED_IAM \
-    --region "$AWS_REGION"
+CLOUDFORMATION_CMD+=("--capabilities" "CAPABILITY_NAMED_IAM")
+CLOUDFORMATION_CMD+=("--region" "$AWS_REGION")
+
+print_info "Executing: ${CLOUDFORMATION_CMD[*]}"
+"${CLOUDFORMATION_CMD[@]}"
 
 print_info "Retrieving stack outputs..."
 
