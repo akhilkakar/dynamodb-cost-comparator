@@ -48,7 +48,7 @@ flowchart TB
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/dynamodb-cost-comparator.git
+git clone https://github.com/akhilkakar/dynamodb-cost-comparator.git
 cd dynamodb-cost-comparator
 ```
 

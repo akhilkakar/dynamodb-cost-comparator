@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Calculator, AlertCircle, TrendingUp, DollarSign } from 'lucide-react';
 
 const AWS_REGIONS = [
@@ -58,6 +58,28 @@ export default function App() {
   const [error, setError] = useState('');
   const [showDisclaimer, setShowDisclaimer] = useState(true);
 
+  useEffect(() => {
+    // Skip reCAPTCHA loading in development mode
+    if (import.meta.env.DEV) {
+      return;
+    }
+
+    // Load reCAPTCHA script dynamically for production
+    const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
+    if (siteKey && !window.grecaptcha) {
+      try {
+        const script = document.createElement('script');
+        script.src = `https://www.google.com/recaptcha/api.js?render=${siteKey}`;
+        script.async = true;
+        script.defer = true;
+        script.onerror = () => console.warn('Failed to load reCAPTCHA script');
+        document.head.appendChild(script);
+      } catch (error) {
+        console.warn('Error loading reCAPTCHA script:', error);
+      }
+    }
+  }, []);
+
   const handleCalculate = async () => {
     setError('');
     setResults(null);
@@ -104,7 +126,13 @@ export default function App() {
 
   const getRecaptchaToken = async (): Promise<string> => {
     return new Promise((resolve) => {
-      // In production, this would use actual reCAPTCHA
+      // Skip reCAPTCHA in development mode
+      if (import.meta.env.DEV) {
+        resolve('development-token');
+        return;
+      }
+
+      // In production, use actual reCAPTCHA
       if (window.grecaptcha && window.grecaptcha.ready) {
         window.grecaptcha.ready(() => {
           window.grecaptcha.execute(import.meta.env.VITE_RECAPTCHA_SITE_KEY, { action: 'calculate' })

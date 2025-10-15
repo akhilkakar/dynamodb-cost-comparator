@@ -7,15 +7,7 @@
     <meta name="description" content="Compare AWS DynamoDB Provisioned vs On-Demand monthly costs across regions" />
     <title>DynamoDB Cost Comparator</title>
 
-    <!-- reCAPTCHA - Site key will be set via environment variable -->
-    <script id="recaptcha-script"></script>
-    <script>
-      // Dynamically load reCAPTCHA with the site key from environment
-      if (import.meta.env.VITE_RECAPTCHA_SITE_KEY) {
-        const script = document.getElementById('recaptcha-script');
-        script.src = `https://www.google.com/recaptcha/api.js?render=${import.meta.env.VITE_RECAPTCHA_SITE_KEY}`;
-      }
-    </script>
+    <!-- reCAPTCHA will be loaded dynamically by the React app -->
   </head>
   <body>
     <div id="root"></div>

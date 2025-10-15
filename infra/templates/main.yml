@@ -196,7 +196,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref HttpApi
-      RouteKey: 'POST /calculate'
+      RouteKey: 'POST /api/calculate'
       Target: !Sub 'integrations/${LambdaIntegration}'
 
   # API Stage
