@@ -102,13 +102,23 @@ The deployment script will:
 
 ### Frontend Development
 
+#### Option 1: Frontend Only (for production-like testing)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-The frontend will be available at `http://localhost:5173`
+#### Option 2: Full Development Setup (Frontend + Mock API)
+```bash
+cd frontend
+npm install
+npm run start  # This starts both the mock API server and frontend
+```
+
+The frontend will be available at `http://localhost:5173` and the mock API at `http://localhost:3000`
+
+**Note**: For local development with cost calculations, use Option 2 to start both servers. The mock API provides realistic pricing data for testing.
 
 ### Backend Development
 

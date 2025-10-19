@@ -111,8 +111,18 @@ export default function App() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to calculate costs');
+        // Check if response is HTML (error page) instead of JSON
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('text/html')) {
+          throw new Error('API server is not running. Please start the mock API server with: npm run mock-api');
+        }
+
+        try {
+          const errorData = await response.json();
+          throw new Error(errorData.error || 'Failed to calculate costs');
+        } catch (parseError) {
+          throw new Error('Failed to parse error response from server');
+        }
       }
 
       const data = await response.json();

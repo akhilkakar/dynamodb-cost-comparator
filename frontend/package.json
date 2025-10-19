@@ -12,7 +12,9 @@
       "test:coverage": "jest --coverage",
       "lint": "eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
       "type-check": "tsc --noEmit",
-      "mock-api": "node mock-api.js"
+      "mock-api": "node mock-api.js",
+      "dev:full": "concurrently \"npm run mock-api\" \"npm run dev\"",
+      "start": "npm run dev:full"
     },
     "dependencies": {
       "react": "^18.3.1",
@@ -43,6 +45,7 @@
       "ts-jest": "^29.2.5",
       "tailwindcss": "^3.4.15",
       "autoprefixer": "^10.4.20",
-      "postcss": "^8.4.49"
+      "postcss": "^8.4.49",
+      "concurrently": "^9.1.0"
     }
   }
