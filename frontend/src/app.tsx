@@ -72,10 +72,15 @@ export default function App() {
         script.src = `https://www.google.com/recaptcha/api.js?render=${siteKey}`;
         script.async = true;
         script.defer = true;
-        script.onerror = () => console.warn('Failed to load reCAPTCHA script');
+        script.onerror = () => {
+          console.warn('Failed to load reCAPTCHA script - continuing without reCAPTCHA');
+          // Set a flag to indicate reCAPTCHA failed to load
+          window.recaptchaFailed = true;
+        };
         document.head.appendChild(script);
       } catch (error) {
         console.warn('Error loading reCAPTCHA script:', error);
+        window.recaptchaFailed = true;
       }
     }
   }, []);
@@ -142,15 +147,27 @@ export default function App() {
         return;
       }
 
+      // Check if reCAPTCHA failed to load
+      if (window.recaptchaFailed) {
+        console.warn('reCAPTCHA failed to load, using fallback token');
+        resolve('fallback-token');
+        return;
+      }
+
       // In production, use actual reCAPTCHA
       if (window.grecaptcha && window.grecaptcha.ready) {
         window.grecaptcha.ready(() => {
           window.grecaptcha.execute(import.meta.env.VITE_RECAPTCHA_SITE_KEY, { action: 'calculate' })
-            .then((token: string) => resolve(token));
+            .then((token: string) => resolve(token))
+            .catch((error: any) => {
+              console.warn('reCAPTCHA execution failed:', error);
+              resolve('fallback-token');
+            });
         });
       } else {
-        // Fallback for development
-        resolve('development-token');
+        // Fallback for development or if reCAPTCHA not loaded
+        console.warn('reCAPTCHA not available, using fallback token');
+        resolve('fallback-token');
       }
     });
   };
@@ -388,5 +405,6 @@ export default function App() {
 declare global {
   interface Window {
     grecaptcha: any;
+    recaptchaFailed?: boolean;
   }
 }

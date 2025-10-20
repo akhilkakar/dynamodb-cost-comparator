@@ -74,17 +74,17 @@ def lambda_handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         except (ValueError, TypeError):
             return error_response(400, "Invalid numeric values for reads or writes")
 
-        # Verify reCAPTCHA token - DISABLED
-        # recaptcha_secret = os.environ.get('RECAPTCHA_SECRET')
-        # if recaptcha_secret:
-        #     if not recaptcha_token:
-        #         return error_response(400, "reCAPTCHA token required")
-        #
-        #     if not verify_recaptcha_token(recaptcha_token, recaptcha_secret):
-        #         logger.warning(f"reCAPTCHA verification failed for request from {viewer_country}")
-        #         return error_response(403, "reCAPTCHA verification failed")
-        # else:
-        #     logger.warning("RECAPTCHA_SECRET not set - skipping verification")
+        # Verify reCAPTCHA token
+        recaptcha_secret = os.environ.get('RECAPTCHA_SECRET')
+        if recaptcha_secret:
+            if not recaptcha_token:
+                return error_response(400, "reCAPTCHA token required")
+
+            if not verify_recaptcha_token(recaptcha_token, recaptcha_secret):
+                logger.warning(f"reCAPTCHA verification failed for request from {viewer_country}")
+                return error_response(403, "reCAPTCHA verification failed")
+        else:
+            logger.warning("RECAPTCHA_SECRET not set - skipping verification")
 
         # Get pricing information for the region
         pricing_info = get_pricing_for_region(region)
