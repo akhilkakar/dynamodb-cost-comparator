@@ -279,25 +279,16 @@ Resources:
           CachedMethods: [GET, HEAD]
           Compress: true
           ResponseHeadersPolicyId: !Ref SecurityHeadersPolicy
-          ForwardedValues:
-            QueryString: false
-            Cookies:
-              Forward: none
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad  # Managed-CachingDisabled
+          OriginRequestPolicyId: 88a5eaf4-2fd4-4709-b370-b4c650ea3fcf  # Managed-CORS-S3Origin
         CacheBehaviors:
           - PathPattern: '/api/*'
             TargetOriginId: APIOrigin
             ViewerProtocolPolicy: https-only
             AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
             Compress: true
-            ForwardedValues:
-              QueryString: true
-              Headers:
-                - Authorization
-                - Content-Type
-                - CloudFront-Viewer-Country
-            MinTTL: 0
-            DefaultTTL: 0
-            MaxTTL: 0
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad  # Managed-CachingDisabled
+            OriginRequestPolicyId: 88a5eaf4-2fd4-4709-b370-b4c650ea3fcf  # Managed-CORS-S3Origin
         CustomErrorResponses:
           - ErrorCode: 403
             ResponseCode: 200
