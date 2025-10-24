@@ -1,6 +1,6 @@
 # DynamoDB Cost Comparator
 
-A production-ready application to compare AWS DynamoDB Provisioned vs On-Demand monthly costs across regions with robust security, observability, and CI/CD.
+A production-ready application to compare AWS DynamoDB Provisioned vs On-Demand monthly costs across regions with robust security and observability.
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![AWS](https://img.shields.io/badge/AWS-CloudFormation-orange.svg)
@@ -14,7 +14,7 @@ A production-ready application to compare AWS DynamoDB Provisioned vs On-Demand 
 - **Bot Protection** with Google reCAPTCHA v3
 - **Enterprise Security**: CloudFront + WAF with rate limiting and bot mitigation
 - **Full Observability**: CloudWatch dashboards with metrics by country
-- **Multi-Environment**: dev, test, prod with automated CI/CD
+- **Multi-Environment**: dev, test, prod
 - **One-Click Deployment** via CloudFormation and deployment scripts
 
 ## 🏗️ Architecture
@@ -232,7 +232,6 @@ MIT License - see [LICENSE](LICENSE) file for details.
 
 ## 🙏 Acknowledgments
 
-- Design inspiration from [akhilkakar.com](https://akhilkakar.com)
 - AWS SDK and Boto3 documentation
 - React and TypeScript communities
 
