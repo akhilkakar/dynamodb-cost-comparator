@@ -85,7 +85,7 @@ See [SECURITY.md](SECURITY.md) for detailed security guidelines.
 # Make scripts executable
 chmod +x scripts/*.sh
 
-# Deploy to development
+# Deploy to environment
 ./scripts/deploy.sh
 # Follow prompts to select environment and AWS profile
 ```
@@ -132,81 +132,62 @@ pip install -r requirements.txt
 pytest src/tests/
 ```
 
-## 🔄 CI/CD Pipeline
-
-### Branch Protection Setup
-
-Configure in GitHub → Settings → Branches:
-
-1. **Protect `main` branch**
-2. **Require pull request reviews** (at least 1)
-3. **Require status checks to pass**:
-   - `ci / test-frontend`
-   - `ci / test-backend`
-   - `ci / lint`
-   - `ci / cloudformation-validate`
-4. **Require branches to be up to date**
-
-### GitHub Secrets Configuration
-
-Add these secrets in GitHub → Settings → Secrets → Actions:
-
-**AWS Credentials:**
-- `AWS_ACCESS_KEY_ID`
-- `AWS_SECRET_ACCESS_KEY`
-- `AWS_REGION` (e.g., `us-east-1`)
-
-**reCAPTCHA Keys (per environment):**
-- `RECAPTCHA_SITE_KEY_DEV`
-- `RECAPTCHA_SECRET_DEV`
-- `RECAPTCHA_SITE_KEY_TEST`
-- `RECAPTCHA_SECRET_TEST`
-- `RECAPTCHA_SITE_KEY_PROD`
-- `RECAPTCHA_SECRET_PROD`
-
-### Deployment Flow
-
-1. **Create feature branch** → Develop → Open PR
-2. **Automated CI runs**: tests, linting, validation
-3. **Code review** and approval
-4. **Merge to main** → Automatic deployment to **test** environment
-5. **Manual approval** required for **prod** deployment
-
 ## 📁 Repository Structure
 
 ```
 dynamodb-cost-comparator/
 ├── README.md
 ├── LICENSE
+├── SECURITY.md
+├── Makefile
 ├── .gitignore
-├── .editorconfig
 ├── frontend/
 │   ├── package.json
+│   ├── package-lock.json
 │   ├── tsconfig.json
+│   ├── tsconfig.node.json
 │   ├── vite.config.ts
+│   ├── tailwind.config.js
+│   ├── postcss.config.js
+│   ├── mock-api.js
+│   ├── index.html
+│   ├── public/
 │   └── src/
+│       ├── app.tsx
+│       ├── main.tsx
+│       ├── vite-env.d.ts
+│       ├── components/
+│       ├── hooks/
+│       ├── styles/
+│       │   └── index.css
+│       └── tests/
+│           └── setup.js
 ├── backend/
-│   ├── src/
-│   │   ├── lambda_function.py
-│   │   ├── pricing_discovery.py
-│   │   └── recaptcha.py
-│   └── requirements.txt
+│   ├── requirements.txt
+│   ├── pytest.ini
+│   └── src/
+│       ├── cost_calculator.py
+│       ├── pricing_discovery.py
+│       ├── recaptcha.py
+│       └── tests/
+│           ├── __init__.py
+│           └── test_lambda_unit.py
 ├── infra/
 │   ├── templates/
 │   │   ├── main.yml
-│   │   ├── lambda.yml
-│   │   ├── apigw.yml
-│   │   └── ...
+│   │   └── waf.yml
 │   └── parameters/
-├── .github/
-│   └── workflows/
-├── scripts/
-│   ├── deploy.sh
-│   ├── package_lambda.sh
-│   └── invalidate.sh
-└── docs/
-    ├── SOLUTION_OVERVIEW.md
-    └── ARCHITECTURE_DECISIONS/
+│       ├── dev.json.example
+│       ├── test.json.example
+│       └── prod.json.example
+└── scripts/
+    ├── deploy.sh
+    ├── deploy-frontend-only.sh
+    ├── package_lambda.sh
+    ├── invalidate.sh
+    ├── cleanup.sh
+    ├── check-secrets.sh
+    └── pre-commit.sh
 ```
 
 ## 🌍 Adding New Regions
@@ -256,5 +237,3 @@ MIT License - see [LICENSE](LICENSE) file for details.
 - React and TypeScript communities
 
 ---
-
-**Built with ❤️ for the AWS community**

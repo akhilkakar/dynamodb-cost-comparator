@@ -68,32 +68,6 @@ Store secrets in:
 - **Parameter files** (git-ignored): `infra/parameters/*.json`
 - **Environment variables**: `.env` (also git-ignored)
 
-### CI/CD (GitHub Actions)
-
-Store secrets in **GitHub Secrets**:
-
-1. Go to: Repository → Settings → Secrets and variables → Actions
-2. Add these secrets:
-
-**AWS Credentials:**
-- `AWS_ACCESS_KEY_ID`
-- `AWS_SECRET_ACCESS_KEY`
-- `AWS_REGION`
-- `AWS_ACCOUNT_ID`
-
-**reCAPTCHA Keys (per environment):**
-- `RECAPTCHA_SITE_KEY_DEV`
-- `RECAPTCHA_SECRET_DEV`
-- `RECAPTCHA_SITE_KEY_TEST`
-- `RECAPTCHA_SECRET_TEST`
-- `RECAPTCHA_SITE_KEY_PROD`
-- `RECAPTCHA_SECRET_PROD`
-
-### Production
-
-For production deployments, consider using:
-- **AWS Secrets Manager** for secret rotation
-- **AWS Systems Manager Parameter Store** for configuration
 - **Environment-specific IAM roles** instead of access keys
 
 ## ⚠️ What to Never Commit
